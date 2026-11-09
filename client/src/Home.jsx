@@ -1,7 +1,15 @@
-import { useEffect, useState } from "react";
-import { FileText, Loader2, LogOut, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, FileText, Loader2, LogOut, Plus } from "lucide-react";
 import { api } from "./api.js";
 import TopBar from "./TopBar.jsx";
+
+const titleOf = (s = "") => {
+  const l = s
+    .trim()
+    .split("\n")[0]
+    .replace(/^#+\s*/, "");
+  return l.length > 56 ? l.slice(0, 53) + "…" : l || "Untitled project";
+};
 
 const STAGE = {
   segments: "Segments",
@@ -9,16 +17,70 @@ const STAGE = {
   evaluated: "Reactions",
 };
 
+function ProfilePic({ user, large }) {
+  const [bad, setBad] = useState(false);
+  const cls = `pl-pfp ${large ? "lg" : ""}`;
+  return user.picture && !bad ? (
+    <img
+      className={cls}
+      src={user.picture}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setBad(true)}
+    />
+  ) : (
+    <span className={cls}>
+      {(user.name || user.email || "?")[0].toUpperCase()}
+    </span>
+  );
+}
+
 export function UserBar({ user, onSignOut }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
   const signOut = () => api.logout().then(onSignOut).catch(onSignOut);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
   return (
-    <>
-      <span className="pl-user">{user.name}</span>
-      <button className="pl-btn pl-btn-ghost" onClick={signOut}>
-        <LogOut size={15} />
-        Sign out
+    <div className="pl-account" ref={ref}>
+      <button
+        className="pl-account-btn"
+        onClick={() => setOpen(!open)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title={user.email}
+      >
+        <ProfilePic user={user} />
+        <span className="pl-user">{user.name}</span>
+        <ChevronDown size={14} />
       </button>
-    </>
+      {open && (
+        <div className="pl-menu" role="menu">
+          <div className="pl-menu-id">
+            <ProfilePic user={user} large />
+            <div>
+              <strong>{user.name}</strong>
+              <span className="pl-hint pl-small">{user.email}</span>
+            </div>
+          </div>
+          <button className="pl-menu-item" role="menuitem" onClick={signOut}>
+            <LogOut size={15} />
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -93,15 +155,18 @@ export default function Home({ user, onSignOut, onNew, onOpen }) {
                 disabled={busy === p._id}
                 onClick={() => open(p._id)}
               >
-                <span className="pl-badge">{STAGE[p.stage] || p.stage}</span>
+                <h3>{titleOf(p.input)}</h3>
                 <p className="pl-clip">{p.input}</p>
-                <p className="pl-hint pl-small">
-                  {new Date(p.createdAt).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </p>
+                <div className="pl-card-foot">
+                  <span className="pl-badge">{STAGE[p.stage] || p.stage}</span>
+                  <span className="pl-hint pl-small">
+                    {new Date(p.createdAt).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
               </button>
             ))}
           </div>

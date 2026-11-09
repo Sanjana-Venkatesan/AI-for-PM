@@ -25,6 +25,7 @@ const FEATURES = [
 export default function Landing({ onUser }) {
   const [error, setError] = useState("");
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const dark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
 
   return (
     <>
@@ -42,7 +43,7 @@ export default function Landing({ onUser }) {
             onError={() => setError("Google sign-in failed")}
             text="continue_with"
             shape="rectangular"
-            theme="outline"
+            theme={dark ? "filled_black" : "outline"}
             size="large"
           />
         ) : (
