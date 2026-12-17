@@ -1,3 +1,7 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -9,6 +13,9 @@ import keys from "./routes/keys.js";
 import { configuredProviders } from "./services/llm.js";
 
 const app = express();
+
+app.set("trust proxy", 1);
+
 app.use(cors({
   origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   credentials: true,
@@ -22,6 +29,12 @@ app.use(express.json({ limit: "2mb" }));
 app.use("/api/auth", auth);
 app.use("/api/keys", keys);
 app.use("/api/projects", projects);
+
+const dist = path.join(__dirname, "../client/dist");
+app.use(express.static(dist));
+app.get("*", (req, res, next) =>
+  req.path.startsWith("/api") ? next() : res.sendFile(path.join(dist, "index.html")));
+
 app.use((err, _req, res, _next) => {
   const status = err.status || 500;
   if (status >= 500) console.error(err);
